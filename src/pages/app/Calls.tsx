@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -14,7 +15,7 @@ import CallCampaignsTab from "@/components/calls/CallCampaignsTab";
 import CallAnalysisDialog from "@/components/calls/CallAnalysisDialog";
 import { CallsByAdvisorTable, type SortKey } from "@/components/calls/CallsByAdvisorTable";
 import { Button } from "@/components/ui/button";
-import { Sparkles } from "lucide-react";
+import { Sparkles, ChevronDown } from "lucide-react";
 import { isEffectiveCall } from "@/lib/activities/consolidateCalls";
 import { isMissedInbound } from "@/lib/activities/inboundCalls";
 import { readAllPages } from "@/lib/queries/paginate";
@@ -163,7 +164,7 @@ export default function Calls() {
               </div>
             ))}
           </div>}
-        <p className="text-xs text-muted-foreground">{allTime ? "Todo el historial" : periodLabel(period)} · Duración registrada; no equivale a minutos facturados por el proveedor.</p>
+        <p className="text-xs text-muted-foreground">{allTime ? "Todo el historial" : periodLabel(period)} · Duración reportada por el proveedor de telefonía.</p>
         {!isLoading && !isError && report.duration.missing > 0 && <p className="text-xs text-muted-foreground">{report.duration.missing} llamada(s) sin duración registrada, excluidas del tiempo acumulado.</p>}
       </section>
 
@@ -251,70 +252,146 @@ export default function Calls() {
   );
 }
 
+const PAGE_SIZE = 25;
+const fmtDur = (s?: number | null) => s == null ? "—" : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+
 function CallHistoryList({ rows, isLoading, onAnalyze, missedOnly = false }: {
   rows: CallsReportRow[];
   isLoading: boolean;
   onAnalyze: (call: any) => void;
   missedOnly?: boolean;
 }) {
+  const [direction, setDirection] = useState("all");
+  const [status, setStatus] = useState("all");
+  const [kind, setKind] = useState("all");
+  const [extra, setExtra] = useState("all");
+  const [owner, setOwner] = useState("all");
+  const [page, setPage] = useState(0);
+  const [open, setOpen] = useState<string | null>(null);
+  useEffect(() => { setPage(0); }, [direction, status, kind, extra, owner, rows.length]);
+
+  const owners = useMemo(() => [...new Set(rows.map((c) => c.advisorName ?? "Sin asignar"))].sort(), [rows]);
+  const list = useMemo(() => rows.filter((c) => {
+    if (direction !== "all" && (c.direction === "inbound" ? "inbound" : "outbound") !== direction) return false;
+    if (status !== "all" && c.status !== status) return false;
+    const eff = isEffectiveCall({ status: c.status, duration: c.duration_seconds }, c.ai_summary ?? "");
+    if (kind === "effective" && !eff) return false;
+    if (kind === "attempt" && eff) return false;
+    if (extra === "recording" && !isRecordingDownloadable(c as any)) return false;
+    if (extra === "analysis" && !c.ai_summary) return false;
+    if (extra === "no_analysis" && c.ai_summary) return false;
+    if (owner !== "all" && (c.advisorName ?? "Sin asignar") !== owner) return false;
+    return true;
+  }), [rows, direction, status, kind, extra, owner]);
+  const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  const visible = list.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);
+  const active = [direction, status, kind, extra, owner].some((v) => v !== "all");
+  const sel = (label: string, value: string, set: (v: string) => void, opts: [string, string][]) => (
+    <Select value={value} onValueChange={set}>
+      <SelectTrigger aria-label={label} className="h-9 w-full sm:w-44"><SelectValue /></SelectTrigger>
+      <SelectContent>{opts.map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent>
+    </Select>
+  );
+
   if (isLoading) {
-    return <div className="space-y-2">{[...Array(5)].map((_, i) => <Skeleton key={i} className="h-16 w-full" />)}</div>;
-  }
-  if (rows.length === 0) {
-    return (
-      <div className="text-center py-16 text-muted-foreground">
-        <Phone className="mx-auto mb-3 h-10 w-10 opacity-40" />
-        <p>{missedOnly ? "No hay llamadas entrantes sin atender en este periodo." : "No hay llamadas que coincidan."}</p>
-      </div>
-    );
+    return <div className="space-y-2">{[...Array(5)].map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}</div>;
   }
   return (
-    <div className="space-y-2">
-      {rows.map((c) => {
-        const st = STATUS_LABEL[c.status] ?? { label: c.status, variant: "outline" as const };
-        const eff = isEffectiveCall({ status: c.status, duration: c.duration_seconds }, c.ai_summary ?? "");
-        const contact = (c as any).contacts as { name?: string } | undefined;
-        return (
-          <div key={c.id} className="flex flex-wrap items-center gap-4 rounded-xl border border-border bg-card p-4">
-            <div className="shrink-0">
-              {c.direction === "inbound"
-                ? <PhoneIncoming className="h-5 w-5 text-accent" />
-                : <PhoneOutgoing className="h-5 w-5 text-primary" />}
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                {c.contact_id ? (
-                  <Link to={`/contacts/${c.contact_id}`} className="truncate font-medium hover:underline">
-                    {contact?.name ?? "Contacto"}
-                  </Link>
-                ) : (
-                  <span className="truncate font-medium">{c.direction === "inbound" ? c.from_number : c.to_number}</span>
-                )}
-                <Badge variant={st.variant}>{st.label}</Badge>
-                {isMissedInbound(c) && <Badge variant="destructive">Entrante no atendida</Badge>}
-                <Badge variant={eff ? "default" : "secondary"}>{eff ? "Llamada efectiva" : "Intento"}</Badge>
-                {c.outcome && <span className="text-xs text-muted-foreground">{c.outcome}</span>}
-              </div>
-              <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-                <span>{c.direction === "inbound" ? c.from_number : c.to_number}</span>
-                {c.duration_seconds != null && (
-                  <span className="flex items-center gap-1"><Clock className="h-3 w-3" />{Math.floor(c.duration_seconds / 60)}m {c.duration_seconds % 60}s</span>
-                )}
-                <span>{formatDistanceToNow(new Date(c.created_at), { addSuffix: true, locale: es })}</span>
-                <span>{new Date(c.created_at).toLocaleString("es-MX")}</span>
-                {c.direction === "inbound" && <span>Responsable: {c.advisorName ?? "Grupo de recepción · sin asignar"}</span>}
-              </div>
-              {(c.ended_at || ["completed", "failed", "no_answer", "busy", "voicemail"].includes(c.status)) && <div className="mt-1"><CallHangupDetails hangup_by={c.hangup_by} hangup_at={c.hangup_at} userId={c.user_id} /></div>}
-              {(c as any).notes && <p className="mt-1 truncate text-sm text-muted-foreground">{(c as any).notes}</p>}
-              {c.ai_summary && <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{c.ai_summary}</p>}
-            </div>
-            {isRecordingDownloadable(c as any) && <div className="shrink-0"><CallRecordingButton callId={c.id} size="icon" /></div>}
-            <Button size="sm" variant={c.ai_summary ? "secondary" : "outline"} className="shrink-0" onClick={() => onAnalyze(c)}>
-              <Sparkles className="mr-1 h-4 w-4" />{c.ai_summary ? "Ver análisis" : "Analizar"}
-            </Button>
-          </div>
-        );
-      })}
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        {!missedOnly && sel("Dirección", direction, setDirection, [["all", "Todas las direcciones"], ["outbound", "Salientes"], ["inbound", "Entrantes"]])}
+        {!missedOnly && sel("Estado", status, setStatus, [["all", "Todos los estados"], ...Object.entries(STATUS_LABEL).map(([k, v]) => [k, v.label] as [string, string])])}
+        {!missedOnly && sel("Tipo", kind, setKind, [["all", "Efectivas e intentos"], ["effective", "Solo efectivas"], ["attempt", "Solo intentos"]])}
+        {sel("Contenido", extra, setExtra, [["all", "Con o sin grabación"], ["recording", "Con grabación"], ["analysis", "Con análisis IA"], ["no_analysis", "Sin análisis IA"]])}
+        {sel("Responsable", owner, setOwner, [["all", "Todos los responsables"], ...owners.map((o) => [o, o] as [string, string])])}
+        {active && <Button size="sm" variant="ghost" onClick={() => { setDirection("all"); setStatus("all"); setKind("all"); setExtra("all"); setOwner("all"); }}>Limpiar filtros</Button>}
+        <span className="ml-auto text-xs text-muted-foreground">{list.length} llamada(s)</span>
+      </div>
+
+      {list.length === 0 ? (
+        <div className="text-center py-16 text-muted-foreground">
+          <Phone className="mx-auto mb-3 h-10 w-10 opacity-40" />
+          <p>{missedOnly && !active ? "No hay llamadas entrantes sin atender en este periodo." : "No hay llamadas que coincidan."}</p>
+        </div>
+      ) : (
+        <div className="overflow-x-auto rounded-xl border border-border bg-card">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-8" />
+                <TableHead>Contacto</TableHead>
+                <TableHead>Fecha</TableHead>
+                <TableHead>Estado</TableHead>
+                <TableHead>Resultado</TableHead>
+                <TableHead className="text-right">Duración</TableHead>
+                <TableHead>Responsable</TableHead>
+                <TableHead className="text-right">Acciones</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {visible.map((c) => {
+                const st = STATUS_LABEL[c.status] ?? { label: c.status, variant: "outline" as const };
+                const eff = isEffectiveCall({ status: c.status, duration: c.duration_seconds }, c.ai_summary ?? "");
+                const contact = (c as any).contacts as { name?: string } | undefined;
+                const number = c.direction === "inbound" ? c.from_number : c.to_number;
+                const hasDetail = !!(c.ai_summary || (c as any).notes || c.ended_at);
+                const isOpen = open === c.id;
+                return (
+                  <Fragment key={c.id}>
+                    <TableRow className={hasDetail ? "cursor-pointer" : ""} onClick={() => hasDetail && setOpen(isOpen ? null : c.id)}>
+                      <TableCell>{c.direction === "inbound" ? <PhoneIncoming className="h-4 w-4 text-accent" aria-label="Entrante" /> : <PhoneOutgoing className="h-4 w-4 text-primary" aria-label="Saliente" />}</TableCell>
+                      <TableCell className="max-w-[220px]">
+                        {c.contact_id ? <Link to={`/contacts/${c.contact_id}`} onClick={(e) => e.stopPropagation()} className="block truncate font-medium hover:underline">{contact?.name ?? "Contacto"}</Link> : <span className="block truncate font-medium">{number}</span>}
+                        <span className="block truncate text-xs text-muted-foreground">{number}</span>
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap text-xs" title={new Date(c.created_at).toLocaleString("es-MX")}>
+                        <div>{new Date(c.created_at).toLocaleString("es-MX", { dateStyle: "short", timeStyle: "short" })}</div>
+                        <div className="text-muted-foreground">{formatDistanceToNow(new Date(c.created_at), { addSuffix: true, locale: es })}</div>
+                      </TableCell>
+                      <TableCell><div className="flex flex-wrap gap-1"><Badge variant={st.variant}>{st.label}</Badge>{isMissedInbound(c) && <Badge variant="destructive">No atendida</Badge>}</div></TableCell>
+                      <TableCell className="max-w-[200px]">
+                        <Badge variant={eff ? "default" : "secondary"}>{eff ? "Efectiva" : "Intento"}</Badge>
+                        {c.outcome && <span className="mt-0.5 block truncate text-xs text-muted-foreground">{c.outcome}</span>}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums">{fmtDur(c.duration_seconds)}</TableCell>
+                      <TableCell className="max-w-[160px] truncate text-xs">{c.advisorName ?? "Sin asignar"}</TableCell>
+                      <TableCell onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center justify-end gap-1">
+                          {isRecordingDownloadable(c as any) && <CallRecordingButton callId={c.id} size="icon" />}
+                          <Button size="sm" variant={c.ai_summary ? "secondary" : "outline"} onClick={() => onAnalyze(c)}>
+                            <Sparkles className="mr-1 h-4 w-4" />{c.ai_summary ? "Ver" : "Analizar"}
+                          </Button>
+                          {hasDetail && <Button size="icon" variant="ghost" className="h-8 w-8" aria-label={isOpen ? "Ocultar detalle" : "Ver detalle"} onClick={() => setOpen(isOpen ? null : c.id)}>
+                            <ChevronDown className={`h-4 w-4 transition-transform ${isOpen ? "rotate-180" : ""}`} />
+                          </Button>}
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                    {isOpen && (
+                      <TableRow className="bg-muted/30 hover:bg-muted/30">
+                        <TableCell />
+                        <TableCell colSpan={7} className="space-y-1 text-sm text-muted-foreground">
+                          {(c.ended_at || ["completed", "failed", "no_answer", "busy", "voicemail"].includes(c.status)) && <CallHangupDetails hangup_by={c.hangup_by} hangup_at={c.hangup_at} userId={c.user_id} />}
+                          {(c as any).notes && <p><span className="font-medium text-foreground">Nota:</span> {(c as any).notes}</p>}
+                          {c.ai_summary && <p><span className="font-medium text-foreground">Resumen IA:</span> {c.ai_summary}</p>}
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </Fragment>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+
+      {pages > 1 && (
+        <div className="flex items-center justify-end gap-2 text-sm">
+          <span className="text-muted-foreground">Página {page + 1} de {pages}</span>
+          <Button size="sm" variant="outline" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>Anterior</Button>
+          <Button size="sm" variant="outline" disabled={page >= pages - 1} onClick={() => setPage((p) => p + 1)}>Siguiente</Button>
+        </div>
+      )}
     </div>
   );
 }

@@ -11,6 +11,7 @@ import { AiUsageBreakdown } from "./AiUsageBreakdown";
 import { WhatsappUsageBreakdown } from "./WhatsappUsageBreakdown";
 import { InvoiceHistoryCard } from "./InvoiceHistoryCard";
 import { MonthlyUsageSummary } from "./MonthlyUsageSummary";
+import { TelephonyMinutesCard } from "./TelephonyMinutesCard";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { usePermissions } from "@/hooks/usePermissions";
 
@@ -69,6 +70,7 @@ export function BillingTab({ tenantId }: { tenantId: string }) {
       </Card>
 
       <MonthlyUsageSummary tenantId={tenantId} plan={currentPlan} />
+      <TelephonyMinutesCard tenantId={tenantId} />
 
       <Accordion type="multiple" className="rounded-lg border border-border bg-card px-4">
         <AccordionItem value="packs">

@@ -218,3 +218,14 @@ export function buildCallsReportCSV(
   ];
   return lines.join("\n");
 }
+
+/** Minutos de telefonía según la duración reportada por el proveedor: consumidos (exactos) y facturables (cada llamada se redondea al minuto siguiente). */
+export function telephonyMinutes(rows: { duration_seconds?: number | null }[]) {
+  let seconds = 0, billed = 0, calls = 0;
+  for (const r of rows) {
+    const s = Number(r.duration_seconds);
+    if (!Number.isFinite(s) || s <= 0) continue;
+    seconds += s; billed += Math.ceil(s / 60); calls++;
+  }
+  return { seconds, consumedMinutes: Math.round((seconds / 60) * 10) / 10, billedMinutes: billed, calls };
+}
