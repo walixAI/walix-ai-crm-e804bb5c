@@ -1634,6 +1634,38 @@ export type Database = {
         }
         Relationships: []
       }
+      contact_ai_suggestion_cache: {
+        Row: {
+          contact_id: string
+          fingerprint: string
+          suggestions: Json
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          contact_id: string
+          fingerprint: string
+          suggestions?: Json
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          contact_id?: string
+          fingerprint?: string
+          suggestions?: Json
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contact_ai_suggestion_cache_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: true
+            referencedRelation: "contacts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contact_attribution: {
         Row: {
           ad_campaign_name: string | null

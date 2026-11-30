@@ -1,6 +1,7 @@
 import { installAiUsageTracking } from "../_shared/ai-track.ts";
 installAiUsageTracking("contact_ai_suggest");
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { contextFingerprint, isCacheReusable } from "./cache.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -125,7 +126,7 @@ Deno.serve(async (req) => {
     // ---- Gather context (RLS scoped to current user's tenant) ----
     const { data: contact, error: contactErr } = await supabase
       .from("contacts")
-      .select("id, name, last_name, company, position, status, source, tags, last_activity_at, created_at")
+      .select("id, tenant_id, name, last_name, company, position, status, source, tags, last_activity_at, created_at")
       .eq("id", contactId)
       .maybeSingle();
     if (contactErr || !contact) {
@@ -239,6 +240,19 @@ Conversación reciente (WhatsApp):
 ${transcript}
 `.trim();
 
+    // Sin IA al solo abrir el contacto: reutilizar mientras su información no cambie.
+    const fingerprint = await contextFingerprint(
+      userPrompt.split("\n").filter((l) => !l.startsWith("Días desde") && !l.startsWith("Antigüedad")).join("\n")
+        .replace(/\[tarea (pendiente|vencida)\]/g, "[tarea abierta]"),
+    );
+    const { data: cached } = await supabase.from("contact_ai_suggestion_cache")
+      .select("fingerprint, updated_at, suggestions").eq("contact_id", contactId).maybeSingle();
+    if (isCacheReusable(cached, fingerprint)) {
+      return new Response(JSON.stringify({ suggestions: cached!.suggestions, cached: true }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const result = await callGateway({
       model: "google/gemini-3.8-flash",
       messages: [
@@ -314,6 +328,13 @@ ${transcript}
       priority: 100 - i,
       ...(s.action === "task" && s.taskTitle ? { taskTitle: String(s.taskTitle).slice(0, 120) } : {}),
     }));
+
+    if (suggestions.length > 0) {
+      const { error: cacheErr } = await supabase.from("contact_ai_suggestion_cache").upsert({
+        contact_id: contactId, tenant_id: contact.tenant_id, fingerprint, suggestions, updated_at: new Date().toISOString(),
+      });
+      if (cacheErr) console.error("contact-ai-suggest cache write", cacheErr.message);
+    }
 
     return new Response(JSON.stringify({ suggestions }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
