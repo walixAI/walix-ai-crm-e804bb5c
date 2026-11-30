@@ -20,7 +20,8 @@ describe("call analysis usage", () => {
   it("records automatic analysis once, attributed to the advisor, without deducting plan credits", async () => {
     expect((await analyzeCall(admin(), "call")).ok).toBe(true);
     expect(recordAiUsage).toHaveBeenCalledTimes(1);
-    expect(recordAiUsage).toHaveBeenCalledWith({ tenantId: "tenant", userId: "advisor", surface: "call_analyzer", model: "openai/gpt-6-astra", charge: false, inputTokens: 123, outputTokens: 45, totalTokens: 168 });
+    expect(generateChatCompletion).toHaveBeenCalledWith(expect.objectContaining({ model: "google/gemini-3.8-flash", max_completion_tokens: 1500 }), { maxRetries: 0 });
+    expect(recordAiUsage).toHaveBeenCalledWith({ tenantId: "tenant", userId: "advisor", surface: "call_analyzer", model: "google/gemini-3.8-flash", charge: false, inputTokens: 123, outputTokens: 45, totalTokens: 168 });
   });
   it("attributes a requested reanalysis to the authenticated initiating user", async () => {
     await analyzeCall(admin(), "call", undefined, "initiator");

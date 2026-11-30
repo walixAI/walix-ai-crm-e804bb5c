@@ -113,7 +113,7 @@ export async function analyzeCall(admin: any, callId: string, transcriptOverride
     `Transcripción ${call.direction === "inbound" ? "entrante" : "saliente"}:\n${transcript}`;
 
   const data = await generateChatCompletion({
-      model: "openai/gpt-6-astra",
+      model: "google/gemini-3.8-flash",
       reasoning_effort: "low",
       response_format: { type: "json_schema", json_schema: { name: "call_analysis", strict: true, schema } },
       messages: [
@@ -140,7 +140,7 @@ export async function analyzeCall(admin: any, callId: string, transcriptOverride
   // Explicitly awaited here: provider callbacks use legacy serve(), not Deno.serve().
   // A successful model response counts even if parsing or persistence later fails.
   await recordAiUsage({ tenantId: call.tenant_id, userId: actorId ?? call.user_id,
-    surface: "call_analyzer", model: "openai/gpt-6-astra", charge: false,
+    surface: "call_analyzer", model: "google/gemini-3.8-flash", charge: false,
     inputTokens: data.usage?.prompt_tokens, outputTokens: data.usage?.completion_tokens,
     totalTokens: data.usage?.total_tokens });
   let parsed: any;

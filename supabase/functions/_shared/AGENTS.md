@@ -9,3 +9,4 @@
 - Automatic call analysis uses service-only persistent transcript fingerprints and a row-locked per-call claim; manual analysis bypasses cached/skipped results but never in-flight work; unknown outcomes never auto-replay; why: overlapping callbacks must not duplicate inference.
 - Skip commercial analysis only for exact silence markers, greeting-only text or full standard voicemail messages, never duration or keyword matches; keep audio/transcript and manual override; why: ambiguous or brief real conversations must reach the model.
 - Call analysis catalogs use reversible local aliases while preserving labels, relationships, transcript, model and output budget; why: reduce repeated identifiers without removing commercial evidence.
+- Call analysis and typification inference use the Gateway SDK; typification explicitly awaits usage tracking without a fetch interceptor; why: model contracts and single tenant-attributed usage records survive transport changes.

@@ -1,5 +1,8 @@
 # Avisos de monitoreo del 26 de noviembre
 
+## Modelo de IA para llamadas
+- [x] Cambiar análisis y tipificación sugerida a Gemini 3.8 Flash; formatos, límites y reutilización conservados, consumo atribuido una sola vez. 30 pruebas aprobadas, respuestas reales de análisis y tipificación comprobadas con textos de prueba; tres funciones desplegadas, llamadas históricas intactas. No se ejercitó el flujo en pantalla ni se midió ahorro posterior.
+
 - [x] Guardar tareas con fecha ilegible: «Vence» con año inválido ya avisa «La fecha de vencimiento no es válida» en lugar de dejar el botón atascado en «Guardando…»; el botón se libera también si la base de datos rechaza el guardado. 3 pruebas nuevas y 278 del proyecto aprobadas; sesión temporal comprobó aviso sin atasco con año de 5 dígitos y guardado correcto con fecha válida (tarea leída en base de datos y retirada después).
 
 # Llamadas entrantes de Refrigeración

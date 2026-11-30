@@ -1,14 +1,10 @@
-import { installAiUsageTracking } from "../_shared/ai-track.ts";
-installAiUsageTracking("typification_suggest");
+import type {} from "../_shared/generated/ai-gateway/models.d.ts";
+import { generateChatCompletion, GatewayError } from "npm:@lovable.dev/ai-gateway@0.1.13";
+import { recordAiUsage } from "../_shared/ai-usage.ts";
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { isUuid } from "../_shared/tenant-authorization.ts";
 import { storedCallTypification } from "../_shared/call-suggestion.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-};
 
 interface Body {
   contactId: string;
@@ -86,15 +82,9 @@ Deno.serve(async (req) => {
     }
     if (!transcript.trim() && !note) return json({ typificationId: null });
 
-    const apiKey = Deno.env.get("LOVABLE_API_KEY");
-    if (!apiKey) return json({ typificationId: null });
-
     const catalog = typs.map((t: any) => `- ${t.id}: ${t.label} (${t.sentiment})`).join("\n");
-    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "openai/gpt-6-astra",
+    const data = await generateChatCompletion({
+        model: "google/gemini-3.8-flash",
         reasoning_effort: "low",
         messages: [
           {
@@ -111,10 +101,16 @@ Deno.serve(async (req) => {
           },
         ],
         max_completion_tokens: 200,
-      }),
+    }, { maxRetries: 0 }).catch((error: unknown) => {
+      if (!(error instanceof GatewayError)) throw error;
+      console.error("[typification-suggest] gateway", error.code, error.httpStatus);
+      return null;
     });
-    if (!res.ok) return json({ typificationId: null });
-    const data = await res.json();
+    if (!data) return json({ typificationId: null });
+    await recordAiUsage({ tenantId: contact.tenant_id, userId: userData.user.id,
+      surface: "typification_suggest", model: "google/gemini-3.8-flash", charge: false,
+      inputTokens: data.usage?.prompt_tokens, outputTokens: data.usage?.completion_tokens,
+      totalTokens: data.usage?.total_tokens });
     const raw = String(data?.choices?.[0]?.message?.content ?? "").trim();
     const match = typs.find((t: any) => raw.includes(t.id));
     return json({ typificationId: match?.id ?? null });
