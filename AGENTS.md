@@ -33,7 +33,6 @@
 - DB triggers synchronize opportunity stage/product labels; views share latestActiveOpportunity and invalidate contact/history queries; why: screens must agree. Explicit new programs override old contact profiles; existing name/amount edits share EditDealQuickDialog; why: no inherited names or duplicate editors.
 - Profile-derived opportunity names and confirmed numeric amounts/catalog prices are synchronized by contact/deal triggers to the latest open deal, tracking last auto-filled values to preserve advisor overrides; why: bot and advisor profiling must behave identically without guessing prices or changing historical opportunities.
 
-- Shell uses overflow-x-clip; documents use a private bucket with signed links.
 
 - Sales agent behavior lives in supabase/functions/_shared/sales-agent.ts, shared by WhatsApp, web chat and test; why: one brain for all channels.
 - WhatsApp, contact and deal advisor panels share the contact-keyed lead brief; deal probabilities come from persisted deals and profiling completeness stays separate, because different screens must not invent competing prospect assessments.
@@ -54,7 +53,7 @@
 - Typifications live in outcome_typifications, stored on activities.metadata.typification_*; why: drill-down needs structured data.
 - WhatsApp number protection (opt-out, consent, pause, failure brake, ramp, platform caps) lives in wa_template_policy_check for all outbound paths; why: one guard so no tenant risks a number.
 - Lead briefs regenerate only on real messages/activities (3-min burst debounce) or manual refresh; screens read the stored brief; why: no AI spend on page views.
-- Contact AI suggestions are cached in contact_ai_suggestion_cache by a context fingerprint (excluding day counters) with a 7-day cap; why: opening a contact must not spend AI when nothing changed.
+- Contact AI suggestions reuse contact_ai_suggestion_cache by context fingerprint (7-day cap); why: no AI spend on page views.
 - AI edge functions log usage via recordAiUsage or _shared/ai-track.ts (surface = function key); why: metrics cover every feature.
 - Call start failures remain visible and device dialing is explicit; manual outcomes reuse LogFollowUpDialog, while provider outcomes require a returned call ID; why: a tel: handoff does not confirm a call or justify a fabricated result.
 - Tenant-specific opportunity naming is configured via tenants.deal_name_template (NULL = default) and applied in sync_opportunity_labels through deal_auto_name, recalculating only while the name equals profile_auto_name; why: per-tenant behavior lives in data, never hardcoded tenant checks, and advisor edits win.
