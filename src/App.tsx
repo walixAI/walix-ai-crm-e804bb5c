@@ -18,7 +18,7 @@ import Contacts from "@/pages/app/Contacts";
 import NotFound from "@/pages/NotFound";
 import RootRedirect from "@/pages/app/RootRedirect";
 import { useAuth } from "@/hooks/useAuth";
-import { getInitialHash, readRecoveryHash } from "@/lib/auth/recoveryHash";
+import { consumeRecoveryHash, getInitialHash, readRecoveryHash } from "@/lib/auth/recoveryHash";
 import { watchPrivateScope } from "@/lib/auth/queryIsolation";
 
 // Lazy: rutas pesadas
@@ -90,6 +90,7 @@ function RecoveryHashRedirect() {
     const info = readRecoveryHash();
     if (info.isRecovery || info.errorCode) {
       navigate(`/reset-password${getInitialHash()}`, { replace: true });
+      consumeRecoveryHash();
     }
   }, [location.pathname, navigate]);
 

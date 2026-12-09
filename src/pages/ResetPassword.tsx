@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Logo } from "@/components/walix/Logo";
 import { evaluatePassword, passwordValid } from "@/lib/auth/password";
-import { readRecoveryHash } from "@/lib/auth/recoveryHash";
+import { consumeRecoveryHash, readRecoveryHash } from "@/lib/auth/recoveryHash";
 import { ForgotPasswordDialog } from "@/components/auth/ForgotPasswordDialog";
 import { Check, X, Eye, EyeOff, Loader2, KeyRound, ShieldCheck, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
@@ -128,6 +128,7 @@ export default function ResetPassword() {
     try {
       const { error } = await supabase.auth.updateUser({ password });
       if (error) throw error;
+      consumeRecoveryHash();
       setSaved(true);
       setState("done");
       toast.success("Contraseña actualizada", {
