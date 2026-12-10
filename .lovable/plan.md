@@ -39,7 +39,7 @@ Sirve para clínicas, consultores, vendedores, estéticas, despachos, etc. Se ha
 - Gate del módulo: función `has_module(tenant, 'agenda')` usada en RLS, funciones y menú.
 - Funciones: `booking-public` (slots + reservar/cancelar, tenant por clave pública tipo `lead_intake_keys`), `appointments-api` (gestión interna y avisos), `appointment-reminders` (programada, auth de cron gestionado).
 - Widget: script `embed.js` + iframe a `/book/:key`.
-- Plantillas de correo: confirmación, cambio, cancelación, recordatorio, aviso al médico.
+- Plantillas de correo: confirmación, cambio, cancelación, recordatorio, aviso al responsable.
 - Política `tenant_modules`: INSERT/UPDATE solo `is_platform`; solicitud vía `request-package`.
 - Pruebas: cálculo de horarios libres, no traslape, horas de recordatorio, gate del módulo.
 
