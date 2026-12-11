@@ -255,7 +255,7 @@ export default function Calls() {
 const PAGE_SIZE = 25;
 const fmtDur = (s?: number | null) => s == null ? "—" : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
-function CallHistoryList({ rows, isLoading, onAnalyze, missedOnly = false }: {
+export function CallHistoryList({ rows, isLoading, onAnalyze, missedOnly = false }: {
   rows: CallsReportRow[];
   isLoading: boolean;
   onAnalyze: (call: any) => void;
@@ -268,7 +268,7 @@ function CallHistoryList({ rows, isLoading, onAnalyze, missedOnly = false }: {
   const [owner, setOwner] = useState("all");
   const [page, setPage] = useState(0);
   const [open, setOpen] = useState<string | null>(null);
-  useEffect(() => { setPage(0); }, [direction, status, kind, extra, owner, rows.length]);
+  useEffect(() => { setPage(0); }, [direction, status, kind, extra, owner]);
 
   const owners = useMemo(() => [...new Set(rows.map((c) => c.advisorName ?? "Sin asignar"))].sort(), [rows]);
   const list = useMemo(() => rows.filter((c) => {
@@ -284,7 +284,8 @@ function CallHistoryList({ rows, isLoading, onAnalyze, missedOnly = false }: {
     return true;
   }), [rows, direction, status, kind, extra, owner]);
   const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
-  const visible = list.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);
+  const safePage = Math.min(page, pages - 1);
+  const visible = list.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE);
   const active = [direction, status, kind, extra, owner].some((v) => v !== "all");
   const sel = (label: string, value: string, set: (v: string) => void, opts: [string, string][]) => (
     <Select value={value} onValueChange={set}>
@@ -387,9 +388,9 @@ function CallHistoryList({ rows, isLoading, onAnalyze, missedOnly = false }: {
 
       {pages > 1 && (
         <div className="flex items-center justify-end gap-2 text-sm">
-          <span className="text-muted-foreground">Página {page + 1} de {pages}</span>
-          <Button size="sm" variant="outline" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>Anterior</Button>
-          <Button size="sm" variant="outline" disabled={page >= pages - 1} onClick={() => setPage((p) => p + 1)}>Siguiente</Button>
+          <span className="text-muted-foreground">Página {safePage + 1} de {pages}</span>
+          <Button size="sm" variant="outline" disabled={safePage === 0} onClick={() => setPage(safePage - 1)}>Anterior</Button>
+          <Button size="sm" variant="outline" disabled={safePage >= pages - 1} onClick={() => setPage(safePage + 1)}>Siguiente</Button>
         </div>
       )}
     </div>
