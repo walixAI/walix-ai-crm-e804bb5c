@@ -185,3 +185,7 @@
 - [x] Mostrar el cierre en historial, análisis y ficha del contacto, leyendo la llamada original con alcance de empresa/contacto.
 - [x] Verificar lectura de las tres vistas con sesión temporal y datos guardados, bloqueo de edición directa, computadora/móvil y 57 pruebas aprobadas; sin llamadas con costo.
 - [ ] Validar cierre durante llamada real: requiere llamada telefónica autorizada; Twilio no identifica automáticamente al prospecto o al asesor que cuelga desde celular con sus callbacks actuales.
+
+## Alta de Andaleweb
+- [x] Empresa «Andaleweb» en plan Enterprise con embudo inicial e invitación de Propietario para hola@andaleweb.com.
+- [ ] Agregar a hola@andaleweb.com como dueña de la organización — espera que la persona acepte la invitación (vence el 22 de diciembre de 2026).
