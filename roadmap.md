@@ -188,4 +188,4 @@
 
 ## Alta de Andaleweb
 - [x] Empresa «Andaleweb» en plan Enterprise con embudo inicial e invitación de Propietario para hola@andaleweb.com.
-- [ ] Agregar a hola@andaleweb.com como dueña de la organización — espera que la persona acepte la invitación (vence el 22 de diciembre de 2026).
+- [x] Agregar a hola@andaleweb.com como dueña de la organización tras aceptar la invitación.
