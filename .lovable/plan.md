@@ -1,47 +1,39 @@
-# Módulo «Agenda» genérico (cualquier sector)
+# Alta de hola@andaleweb.com con empresa propia
 
-Sirve para clínicas, consultores, vendedores, estéticas, despachos, etc. Se habla de **responsable** (quien atiende) y **cliente** (quien agenda); cada empresa puede renombrarlos (p. ej. «Médico/Paciente», «Estilista/Cliente») y definir sus **tipos de servicio** con duración propia.
+## Qué se va a hacer
 
-## Qué se construye
-1. **Módulo apagado por defecto.** Nuevo módulo «Agenda». Ninguna empresa actual lo tendrá. Solo lo enciende el administrador de plataforma (o se activa al contratarlo).
-2. **Apartado «Agenda» en el menú** (visible solo con el módulo activo):
-   - Vista día / semana / mes de citas, con estados: confirmada, reprogramada, cancelada, asistió, no asistió.
-   - Crear, mover, cancelar citas.
-   - Configuración por responsable: días y horarios de atención, duración de la cita, descansos, días bloqueados (vacaciones), anticipación mínima y máxima para agendar.
-   - Cada responsable ve sus citas; supervisores/administradores ven todas.
-3. **Desde el contacto:** botón «Agendar cita» que abre el mismo calendario con el contacto ya elegido. La cita aparece en el historial del contacto de actividades.
-4. **Widget para cualquier sitio web:** una línea de código que muestra el botón «Agendar cita»; al dar clic abre el calendario con horarios libres. El cliente deja nombre, teléfono y correo. Crea o vincula el contacto de forma segura (sin exponer datos de otros clientes) y la oportunidad en el embudo.
-5. **Avisos:**
-   - Cliente: correo + WhatsApp al agendar, modificar o cancelar.
-   - Responsable: correo + WhatsApp en cada cita nueva, modificada o cancelada.
-   - Recordatorios al cliente: un día antes y el mismo día a primera hora (7:00 hora de la empresa).
-   - Enlace en el aviso para que el cliente cancele o reprograme.
+1. Crear la empresa nueva «Andaleweb» con su propia organización, separada de todas las demás. La cuenta solo verá los datos de esa empresa.
+2. Ponerle el plan más alto que maneja la app (Enterprise: usuarios ilimitados, 250 créditos de WhatsApp, 10,000 créditos de IA, IA premium), sin fecha de fin de prueba.
+3. Encender las funciones opcionales de la empresa: recurrencias, gastos, tipos de oportunidad, campañas de WhatsApp y seguimiento avanzado.
+4. Dejar la empresa lista para usarse: un embudo inicial con sus etapas y los catálogos base, igual que una empresa que termina el registro normal.
+5. Crear una invitación para hola@andaleweb.com con el rol de Propietario, vigente 7 días.
+6. Enviar el correo de invitación de Walix a esa dirección. Si el envío no sale, te entrego aquí el enlace de invitación para que lo compartas.
+7. Cuando la persona acepte, agregarla como dueña de la organización para que pueda administrar plan y facturación.
 
-## Ajustes y decisiones que necesito confirmar
-- **WhatsApp fuera de 24 h:** confirmaciones y recordatorios requieren plantillas aprobadas por Meta en cada empresa (hasta 48 h de aprobación). Sin plantilla aprobada solo saldrá el correo.
-- **Correo:** se enviará desde el dominio de envío de Walix ya configurado; es correo de servicio (permitido).
-- **Varios responsables por empresa**; el widget permite elegir servicio y responsable (o «cualquiera disponible»).
-- **¿Cobro o anticipo en línea?** No incluido.
-- **Datos sensibles:** solo un motivo/nota corta; no expediente médico ni datos de salud (obligaciones legales aparte).
+## Sobre la contraseña
 
-## Riesgos en lo que ya existe
-1. **Hoy una empresa puede activarse módulos sola.** Las reglas permiten que su propietario o administrador inserte un módulo «activo» sin contratarlo. Para la Agenda (y los demás módulos de pago) se debe cerrar: solo plataforma activa; la empresa solo «solicita».
-2. **Esas mismas reglas revisan el rol sin ligarlo a la empresa activa.** Un administrador de otra empresa con acceso a varias podría gestionar módulos de la equivocada. Corregir al revisar rol por empresa.
-3. **Límites de WhatsApp:** los recordatorios cuentan contra la protección del número (consentimiento, pausa, topes). Deben pasar por el mismo guardián que ya usan campañas; si el cliente no dio consentimiento, solo correo.
-4. **Automatizaciones de etapas:** las reglas que mueven oportunidades por texto («Agendado/Entrevista/Reunión») podrían dispararse con la cita; se usará esa etapa a propósito y sin duplicar.
-5. **Formulario público abierto:** el widget es una entrada sin sesión: validar datos, evitar dobles reservas del mismo horario (bloqueo en base de datos) y no revelar quién ocupa un horario.
-6. **Zona horaria:** empresas en distintos estados; todo se guarda en UTC y se muestra en la zona de la empresa.
-7. **Costo:** recordatorios corren con un proceso programado cada 15 min; consumo bajo pero es gasto continuo.
+No se genera ni se comparte ninguna contraseña. La persona abre el enlace de la invitación, escribe su nombre y define su propia contraseña (mínimo 8 caracteres). Así nadie más la conoce y no viaja por correo ni por chat.
+
+## Qué no cambia
+
+- Ninguna empresa existente se modifica.
+- La cuenta no tendrá permisos de plataforma ni verá datos de otros clientes.
+- No se genera factura ni cobro: la empresa queda con mensualidad en cero hasta que definas el precio.
+
+## Pendientes que dependen de ti
+
+- Nombre de la empresa: uso «Andaleweb»; dime si debe llamarse distinto.
+- El paso 7 se hace después de que la persona acepte la invitación; avísame cuando lo haga.
 
 ## Detalles técnicos
-- Etiquetas por empresa en configuración del módulo (`resource_label`, `client_label`).
-- Tablas: `booking_resources` (responsable ↔ usuario), `booking_services` (nombre, duración, precio opcional), `availability_rules`, `availability_exceptions`, `appointments` (tenant_id, resource_id, service_id, contact_id, deal_id, starts_at, ends_at, status, source, cancel_token), `appointment_notifications` (dedup de avisos/recordatorios). RLS por `get_user_tenant` + `is_rep_only`; exclusión de traslape con `EXCLUDE USING gist` por responsable.
-- Gate del módulo: función `has_module(tenant, 'agenda')` usada en RLS, funciones y menú.
-- Funciones: `booking-public` (slots + reservar/cancelar, tenant por clave pública tipo `lead_intake_keys`), `appointments-api` (gestión interna y avisos), `appointment-reminders` (programada, auth de cron gestionado).
-- Widget: script `embed.js` + iframe a `/book/:key`.
-- Plantillas de correo: confirmación, cambio, cancelación, recordatorio, aviso al responsable.
-- Política `tenant_modules`: INSERT/UPDATE solo `is_platform`; solicitud vía `request-package`.
-- Pruebas: cálculo de horarios libres, no traslape, horas de recordatorio, gate del módulo.
 
-## Orden
-1. Cerrar riesgo de módulos. 2. Tablas y gate. 3. Agenda interna + configuración. 4. Contacto. 5. Widget. 6. Avisos y recordatorios. 7. Plantillas WhatsApp.
+- Estado confirmado hoy: no existe perfil, invitación, organización ni empresa para ese correo o nombre.
+- Altas de datos (sin cambios de esquema):
+  - `organizations`: nombre «Andaleweb», plan `org_enterprise`, `created_by` = cuenta de Antonio (propietario de plataforma).
+  - `tenants`: plan `enterprise`, `organization_id` de la nueva organización, `trial_ends_at` nulo, `feature_recurrences`, `feature_expenses`, `feature_deal_types`, `feature_wa_campaigns` y `feature_advanced_tracking` en verdadero; el resto con valores por defecto (es-MX, MXN, America/Mexico_City).
+  - `invitations`: correo en minúsculas, rol `tenant_owner`, `invited_by` = cuenta de Antonio.
+- Primer paso de la ejecución: revisar qué siembran los disparadores al crear la empresa (catálogos, tipos, motivos) y qué hace `onboarding-seed`, porque `invitation-signup` marca al usuario como ya incorporado y se salta el asistente inicial; lo que falte (embudo y etapas) se siembra con `seed_pipeline_template` y `seed_default_activity_outcomes`.
+- Aceptación: flujo existente `/invitacion?token=…` → `invitation-signup`, que crea la cuenta, el perfil y el rol en la empresa.
+- Correo: plantilla existente `team-invite`. `send-team-invite` exige sesión de un usuario que pueda leer la invitación; si no se puede invocar desde aquí, se entrega el enlace.
+- Paso 7: alta en `organization_members` con rol de dueño, porque `invitation-signup` no crea esa membresía.
+- Verificación: consultar que la invitación quede pendiente, que la empresa tenga embudo y etapas, y tras la aceptación, que el perfil tenga la empresa activa correcta y un solo rol.
