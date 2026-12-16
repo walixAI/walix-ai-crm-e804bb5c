@@ -136,7 +136,7 @@ export function NewDealDialog({ open, onOpenChange, stages, defaultStageId, defa
         expectedCloseDate: closeDate ? closeDate.toISOString().slice(0, 10) : null,
         source,
         notes: notes.trim() || null,
-        productCategoryId,
+        productCategoryId: productCategoryId || null,
       });
       if (withTask && created?.id && tenantId) {
         const { error } = await (supabase as any).from("tasks").insert({

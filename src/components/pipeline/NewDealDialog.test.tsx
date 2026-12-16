@@ -63,7 +63,7 @@ describe("nombre de una nueva oportunidad", () => {
 
     await waitFor(() => expect(createDeal).toHaveBeenCalledWith(expect.objectContaining({
       name: "Sitio web Dental Clinic",
-      productCategoryId: "",
+      productCategoryId: null,
       amount: 15000,
     })));
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
