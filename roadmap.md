@@ -189,3 +189,7 @@
 ## Alta de Andaleweb
 - [x] Empresa «Andaleweb» en plan Enterprise con embudo inicial e invitación de Propietario para hola@andaleweb.com.
 - [x] Agregar a hola@andaleweb.com como dueña de la organización tras aceptar la invitación.
+
+## Nombre editable al crear una oportunidad
+- [x] Permitir escribir y cambiar el nombre, conservando el producto como sugerencia opcional.
+- [x] Probar nombre manual sin producto, nombre automático, cambio del nombre sugerido y validación de nombre vacío; 14 pruebas de oportunidades aprobadas.

@@ -110,16 +110,25 @@ export function NewDealDialog({ open, onOpenChange, stages, defaultStageId, defa
     ? contacts.filter(c => `${c.name} ${c.lastName ?? ""}`.toLowerCase().includes(contactSearch.toLowerCase()))
     : contacts.slice(0, 30);
   const selectedContact = contacts.find(c => c.id === contactId);
+  const selectedProductName = productCategories.find(c => c.id === productCategoryId)?.name ?? "";
+
+  function onProductCategoryChange(nextId: string) {
+    const previousProductName = selectedProductName;
+    const nextProductName = productCategories.find(c => c.id === nextId)?.name ?? "";
+    setProductCategoryId(nextId);
+    setName(currentName => !currentName.trim() || currentName === previousProductName ? nextProductName : currentName);
+  }
 
   async function onSubmit() {
     if (!amount) { toast.error("Captura el monto"); return; }
     if (!stageId) { toast.error("Selecciona pipeline y etapa inicial"); return; }
-    if (!productCategoryId) { toast.error("Selecciona la categoría / producto"); return; }
+    const dealName = name.trim() || selectedProductName;
+    if (!dealName) { toast.error("Escribe el nombre o selecciona la categoría / producto"); return; }
     if (withTask && !taskTitle.trim()) { toast.error("Escribe el título de la tarea"); return; }
     if (withTask && !taskDue) { toast.error("Indica la fecha de la tarea"); return; }
     try {
       const created: any = await create.mutateAsync({
-        name: productCategories.find(c => c.id === productCategoryId)?.name ?? name.trim(),
+        name: dealName,
         amount: Number(amount),
         probability,
         stageId,
@@ -163,14 +172,21 @@ export function NewDealDialog({ open, onOpenChange, stages, defaultStageId, defa
 
         <div className="space-y-3 overflow-y-auto px-6 pb-2">
           <div className="space-y-1.5">
-            <Label>Nombre de la oportunidad</Label>
-            <Input readOnly value={productCategories.find(c => c.id === productCategoryId)?.name ?? ""} placeholder="Selecciona el programa / producto" />
+            <Label htmlFor="deal-name">Nombre de la oportunidad*</Label>
+            <Input
+              id="deal-name"
+              value={name}
+              onChange={e => setName(e.target.value)}
+              placeholder="Ej. Sitio web para Dental Clinic"
+              maxLength={160}
+            />
+            <p className="text-[11px] text-muted-foreground">Escríbelo libremente o usa la sugerencia del producto.</p>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label>Monto MXN*</Label>
-              <Input type="number" inputMode="numeric" value={amount} onChange={e => setAmount(e.target.value)} placeholder="0" />
+              <Label htmlFor="deal-amount">Monto MXN*</Label>
+              <Input id="deal-amount" type="number" inputMode="numeric" value={amount} onChange={e => setAmount(e.target.value)} placeholder="0" />
             </div>
             <div className="space-y-1.5">
               <Label>Pipeline*</Label>
@@ -231,9 +247,9 @@ export function NewDealDialog({ open, onOpenChange, stages, defaultStageId, defa
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label>Categoría / producto*</Label>
-              <Select value={productCategoryId} onValueChange={setProductCategoryId}>
-                <SelectTrigger><SelectValue placeholder="Selecciona" /></SelectTrigger>
+              <Label htmlFor="deal-product">Categoría / producto</Label>
+              <Select value={productCategoryId} onValueChange={onProductCategoryChange}>
+                <SelectTrigger id="deal-product"><SelectValue placeholder="Opcional" /></SelectTrigger>
                 <SelectContent>
                   {productCategories.map((c: any) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
                 </SelectContent>
